@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics-db
+  namespace: snip-s0735
+  labels:
+    app.kubernetes.io/name: analytics-db
+    app.kubernetes.io/part-of: snip
+    tier: data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-db
+      app.kubernetes.io/part-of: snip
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analytics-db
+        app.kubernetes.io/part-of: snip
+        tier: data
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: "analytics"
+            - name: POSTGRES_USER
+              value: "analytics_user"
+            - name: POSTGRES_PASSWORD
+              value: "lab-only-analytics-password"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-db
+  namespace: snip-s0735
+  labels:
+    app.kubernetes.io/name: analytics-db
+    app.kubernetes.io/part-of: snip
+    tier: data
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: analytics-db
+    app.kubernetes.io/part-of: snip
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

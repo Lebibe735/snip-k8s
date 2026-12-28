@@ -1,0 +1,47 @@
+﻿EXPECTATION: all 16 Pods become Running within a few minutes. links, analytics (and maybe the worker) restart because their database is not ready yet.
+
+PS> kubectl delete namespace snip-s0735
+namespace "snip-s0735" deleted
+
+PS> kubectl apply -f k8s/
+namespace/snip-s0735 created
+deployment.apps/links-db created
+service/links-db created
+deployment.apps/analytics-db created
+service/analytics-db created
+deployment.apps/redis created
+service/redis created
+deployment.apps/links created
+service/links created
+deployment.apps/redirect created
+service/redirect created
+deployment.apps/analytics created
+service/analytics created
+deployment.apps/analytics-worker created
+deployment.apps/web created
+service/web created
+deployment.apps/gateway created
+service/gateway created
+
+Running Pods: 16 of 16 after 19 s
+
+PS> kubectl get pods -n snip-s0735
+NAME                                READY   STATUS    RESTARTS      AGE
+analytics-6fff6c97cd-4mgvx          1/1     Running   1 (54s ago)   78s
+analytics-6fff6c97cd-gzxh4          1/1     Running   1 (52s ago)   78s
+analytics-db-6799d645d-tttjk        1/1     Running   0             79s
+analytics-worker-7cd586647b-bjpz8   1/1     Running   1 (57s ago)   77s
+gateway-dffdcd966-mjws5             1/1     Running   0             77s
+gateway-dffdcd966-w6jwb             1/1     Running   0             77s
+links-5879f85557-blk7t              1/1     Running   1 (56s ago)   78s
+links-5879f85557-gvwcd              1/1     Running   1 (57s ago)   78s
+links-db-549fb4b66b-wltvj           1/1     Running   0             79s
+redirect-76fbfd6cd5-5lkcx           1/1     Running   0             78s
+redirect-76fbfd6cd5-ftltw           1/1     Running   0             78s
+redirect-76fbfd6cd5-mphhm           1/1     Running   0             78s
+redirect-76fbfd6cd5-zgwtw           1/1     Running   0             78s
+redis-7bc76c8f78-nh45t              1/1     Running   0             79s
+web-cf5bd695b-5jhxb                 1/1     Running   0             77s
+web-cf5bd695b-nkpf2                 1/1     Running   0             77s
+
+NOTE: the 19 s snapshot was taken before some Pods crashed once. All Pods were stable about 26 s after apply. Restarted once: 2 links, 2 analytics, 1 analytics-worker.

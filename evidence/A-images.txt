@@ -1,0 +1,11 @@
+﻿
+docker.io/library/snip-web:1.0.5
+docker.io/library/snip-redirect:1.0.5
+docker.io/library/snip-links:1.0.5
+docker.io/library/snip-gateway:1.0.5
+docker.io/library/snip-cleanup:1.0.5
+docker.io/library/snip-analytics:1.0.5
+docker.io/library/snip-analytics-worker:1.0.5
+
+
+

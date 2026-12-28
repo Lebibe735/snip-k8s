@@ -1,0 +1,11 @@
+﻿EXPECTATION: the bare Pod runs once, ends as Completed and is not restarted.
+
+PS> kubectl apply -f k8s/manual/cleanup-pod.yaml
+pod/cleanup created
+
+PS> kubectl get pod cleanup -n snip-s0735
+NAME      READY   STATUS      RESTARTS   AGE
+cleanup   0/1     Completed   0          20s
+
+PS> kubectl logs cleanup -n snip-s0735
+2026-12-28 22:22:55,740 cleanup INFO expired links deleted: 0; raw clicks older than 28 days deleted: 0
