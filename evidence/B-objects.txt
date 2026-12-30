@@ -1,0 +1,24 @@
+﻿Deployments, Services (with NODE_PORT) and labels
+
+PS> kubectl get deployments -n snip-s0735 --show-labels
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE   LABELS
+analytics          2/2     2            2           27h   app.kubernetes.io/name=analytics,app.kubernetes.io/part-of=snip,tier=api
+analytics-db       1/1     1            1           27h   app.kubernetes.io/name=analytics-db,app.kubernetes.io/part-of=snip,tier=data
+analytics-worker   1/1     1            1           27h   app.kubernetes.io/name=analytics-worker,app.kubernetes.io/part-of=snip,tier=worker
+gateway            2/2     2            2           27h   app.kubernetes.io/name=gateway,app.kubernetes.io/part-of=snip,tier=edge
+links              2/2     2            2           27h   app.kubernetes.io/name=links,app.kubernetes.io/part-of=snip,tier=api
+links-db           1/1     1            1           27h   app.kubernetes.io/name=links-db,app.kubernetes.io/part-of=snip,tier=data
+redirect           4/4     4            4           27h   app.kubernetes.io/name=redirect,app.kubernetes.io/part-of=snip,tier=api
+redis              1/1     1            1           27h   app.kubernetes.io/name=redis,app.kubernetes.io/part-of=snip,tier=data
+web                2/2     2            2           27h   app.kubernetes.io/name=web,app.kubernetes.io/part-of=snip,tier=edge
+
+PS> kubectl get services -n snip-s0735 --show-labels
+NAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE   LABELS
+analytics      ClusterIP   10.98.14.255    <none>        8000/TCP       27h   app.kubernetes.io/name=analytics,app.kubernetes.io/part-of=snip,tier=api
+analytics-db   ClusterIP   10.105.23.1     <none>        5432/TCP       27h   app.kubernetes.io/name=analytics-db,app.kubernetes.io/part-of=snip,tier=data
+gateway        NodePort    10.98.69.140    <none>        80:30735/TCP   27h   app.kubernetes.io/name=gateway,app.kubernetes.io/part-of=snip,tier=edge
+links          ClusterIP   10.99.133.204   <none>        8000/TCP       27h   app.kubernetes.io/name=links,app.kubernetes.io/part-of=snip,tier=api
+links-db       ClusterIP   10.96.121.105   <none>        5432/TCP       27h   app.kubernetes.io/name=links-db,app.kubernetes.io/part-of=snip,tier=data
+redirect       ClusterIP   10.98.210.188   <none>        8000/TCP       27h   app.kubernetes.io/name=redirect,app.kubernetes.io/part-of=snip,tier=api
+redis          ClusterIP   10.98.7.63      <none>        6379/TCP       27h   app.kubernetes.io/name=redis,app.kubernetes.io/part-of=snip,tier=data
+web            ClusterIP   10.110.70.51    <none>        8080/TCP       27h   app.kubernetes.io/name=web,app.kubernetes.io/part-of=snip,tier=edge
