@@ -1,0 +1,84 @@
+﻿EXPECTATION: a normal delete sends SIGTERM, so the worker finishes and acknowledges its batch and the backlog falls steadily. A forced delete kills it mid-batch; those events stay pending until another worker claims them after 60 s. No click is lost in either case.
+
+PS> kubectl set env deployment/analytics-worker -n snip-s0735 PROCESSING_DELAY_MS=200
+deployment.apps/analytics-worker env updated
+
+PS> kubectl rollout status deployment analytics-worker -n snip-s0735
+Waiting for deployment "analytics-worker" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+deployment "analytics-worker" successfully rolled out
+
+=== NORMAL DELETE ===
+
+PS> Invoke-RestMethod "$url/api/stats/_info" | ConvertTo-Json -Compress
+{"service":"analytics","host":"analytics-6fff6c97cd-gzxh4","version":"1.0.5","clicks_stored":45710,"database":"ok","redis":"ok","stream_length":45710,"backlog":0,"workers":1}
+Sent 500 clicks
+
+PS> Invoke-RestMethod "$url/api/stats/_info" | ConvertTo-Json -Compress
+{"service":"analytics","host":"analytics-6fff6c97cd-gzxh4","version":"1.0.5","clicks_stored":45810,"database":"ok","redis":"ok","stream_length":46210,"backlog":400,"workers":2}
+
+Deleting pod/analytics-worker-69d5c68866-4b5n8
+
+PS> kubectl delete $pod -n snip-s0735
+pod "analytics-worker-69d5c68866-4b5n8" deleted from snip-s0735 namespace
+t=0s backlog=300 stored=45910
+t=10s backlog=300 stored=45910
+t=20s backlog=200 stored=46010
+t=30s backlog=200 stored=46010
+t=40s backlog=100 stored=46110
+t=50s backlog=100 stored=46110
+t=60s backlog=0 stored=46210
+t=70s backlog=0 stored=46210
+t=80s backlog=0 stored=46210
+t=90s backlog=0 stored=46210
+t=100s backlog=0 stored=46210
+t=110s backlog=0 stored=46210
+t=120s backlog=0 stored=46210
+t=130s backlog=0 stored=46210
+
+PS> kubectl logs -n snip-s0735 deployment/analytics-worker --tail=15
+2026-12-30 01:18:23,791 worker INFO consumer analytics-worker-69d5c68866-sgs7z in group analytics, batch 100, delay 200 ms
+2026-12-30 01:18:43,981 worker INFO stored 100 events
+2026-12-30 01:19:04,174 worker INFO stored 100 events
+2026-12-30 01:19:24,359 worker INFO stored 100 events
+
+=== FORCED DELETE ===
+
+PS> Invoke-RestMethod "$url/api/stats/_info" | ConvertTo-Json -Compress
+{"service":"analytics","host":"analytics-6fff6c97cd-4mgvx","version":"1.0.5","clicks_stored":46210,"database":"ok","redis":"ok","stream_length":46210,"backlog":0,"workers":3}
+Sent 500 clicks
+
+PS> Invoke-RestMethod "$url/api/stats/_info" | ConvertTo-Json -Compress
+{"service":"analytics","host":"analytics-6fff6c97cd-4mgvx","version":"1.0.5","clicks_stored":46256,"database":"ok","redis":"ok","stream_length":46710,"backlog":454,"workers":3}
+
+Deleting pod/analytics-worker-69d5c68866-sgs7z
+
+PS> kubectl delete $pod -n snip-s0735 --grace-period=0 --force
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "analytics-worker-69d5c68866-sgs7z" force deleted from snip-s0735 namespace
+t=0s backlog=454 stored=46256
+t=10s backlog=454 stored=46256
+t=20s backlog=454 stored=46256
+t=30s backlog=354 stored=46356
+t=40s backlog=354 stored=46356
+t=50s backlog=254 stored=46456
+t=60s backlog=254 stored=46456
+t=70s backlog=154 stored=46556
+t=80s backlog=154 stored=46556
+t=90s backlog=54 stored=46656
+t=100s backlog=0 stored=46710
+t=110s backlog=0 stored=46710
+t=120s backlog=0 stored=46710
+t=130s backlog=0 stored=46710
+
+PS> kubectl logs -n snip-s0735 deployment/analytics-worker --tail=15
+2026-12-30 01:21:13,632 worker INFO consumer analytics-worker-69d5c68866-z49ht in group analytics, batch 100, delay 200 ms
+2026-12-30 01:21:33,848 worker INFO stored 100 events
+2026-12-30 01:21:54,034 worker INFO stored 100 events
+2026-12-30 01:22:14,210 worker INFO stored 100 events
+2026-12-30 01:22:14,215 worker INFO claimed 100 abandoned events
+2026-12-30 01:22:45,285 worker INFO stored 54 events
+
+PS> kubectl set env deployment/analytics-worker -n snip-s0735 PROCESSING_DELAY_MS=0
+deployment.apps/analytics-worker env updated

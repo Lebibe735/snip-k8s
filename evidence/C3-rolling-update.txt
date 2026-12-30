@@ -1,0 +1,105 @@
+﻿EXPECTATION: with maxUnavailable 0 the update and rollback finish with few or no non-302 answers. Some errors are possible because there is no readiness probe. /r/_info shows 1.0.6 after the update and 1.0.5 after the rollback.
+
+PS> docker build -q -t snip-redirect:1.0.6 services/redirect
+sha256:3712a11f106938ca08fa60a560d4a593f6b56cb15afe5db4d0c2b3277118019b
+
+PS> minikube image load snip-redirect:1.0.6
+
+=== UPDATE UNDER LOAD ===
+
+PS> kubectl apply -f k8s/50-redirect.yaml
+deployment.apps/redirect configured
+service/redirect unchanged
+
+PS> kubectl rollout status deployment redirect -n snip-s0735
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+deployment "redirect" successfully rolled out
+
+LOAD GENERATOR OUTPUT:
+10 workers for 60 s against http://127.0.0.1:53752/r/<code> (5 codes)
+
+requests: 11510  (192/s)   p50 27 ms   p95 110 ms
+status codes: {302: 10376, 502: 1134}
+served by:
+  redirect/redirect-8757cd675-n97nb        1985
+  redirect/redirect-8757cd675-hgh2j        1941
+  redirect/redirect-8757cd675-z628z        1768
+  redirect/redirect-8757cd675-2j9ds        1555
+  ?                                        1134
+  redirect/redirect-76fbfd6cd5-mphhm       947
+  redirect/redirect-76fbfd6cd5-ftltw       838
+  redirect/redirect-76fbfd6cd5-zgwtw       738
+  redirect/redirect-76fbfd6cd5-9jsv5       604
+
+PS> kubectl rollout history deployment redirect -n snip-s0735
+deployment.apps/redirect 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+
+PS> curl.exe -s "$url/r/_info"
+{"service":"redirect","host":"redirect-8757cd675-n97nb","version":"1.0.6","redis":"ok","links_service":"ok","cache_ttl_seconds":60}
+
+=== ROLLBACK UNDER LOAD ===
+
+PS> kubectl rollout undo deployment redirect -n snip-s0735
+Warning: resource deployments/redirect was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/redirect rolled back
+
+PS> kubectl rollout status deployment redirect -n snip-s0735
+Waiting for deployment spec update to be observed...
+Waiting for deployment "redirect" rollout to finish: 0 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+deployment "redirect" successfully rolled out
+
+LOAD GENERATOR OUTPUT:
+10 workers for 60 s against http://127.0.0.1:53752/r/<code> (5 codes)
+
+requests: 11071  (185/s)   p50 46 ms   p95 110 ms
+status codes: {302: 10041, 502: 1030}
+served by:
+  redirect/redirect-76fbfd6cd5-69s2t       1932
+  redirect/redirect-76fbfd6cd5-smscq       1825
+  redirect/redirect-76fbfd6cd5-rdl92       1746
+  redirect/redirect-76fbfd6cd5-spqn4       1581
+  ?                                        1030
+  redirect/redirect-8757cd675-2j9ds        853
+  redirect/redirect-8757cd675-z628z        776
+  redirect/redirect-8757cd675-n97nb        685
+  redirect/redirect-8757cd675-hgh2j        643
+
+PS> kubectl rollout history deployment redirect -n snip-s0735
+deployment.apps/redirect 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+
+
+PS> curl.exe -s "$url/r/_info"
+{"service":"redirect","host":"redirect-76fbfd6cd5-smscq","version":"1.0.5","redis":"ok","links_service":"ok","cache_ttl_seconds":60}

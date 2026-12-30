@@ -1,0 +1,98 @@
+﻿EXPECTATION: the new links-db Pod starts empty because there is no volume. links answers with errors until its Pods are restarted, because the table is created only at startup.
+
+PS> curl.exe -s "$url/api/links"
+[{"code":"M0B9NV","target_url":"https://www.docker.com/products/docker-sandboxes/?_gl=1*x8e2v3*_ga*NDk0MDYwOTc5LjE3OTg0OTYzNzE.*_ga_XJWPQMJYHQ*czE3OTg0OTYzNzEkbzEkZzEkdDE3OTg0OTYzNzEkajYwJGwwJGgw#get-started","created_at":"2026-12-28T22:19:41.818243+00:00","expires_at":null},{"code":"cpk3EZ","target_url":"https://youtu.be/DQdB7wFEygo?si=HIMeRSh-PkHqGVBv","created_at":"2026-12-28T22:18:59.691383+00:00","expires_at":null},{"code":"jSxM0n","target_url":"https://www.zara.com/mk/en/wool-effect-coat-with-belt-p04344657.html?v1=551389610&v2=2865504","created_at":"2026-12-28T22:18:08.253750+00:00","expires_at":null},{"code":"iHf7ql","target_url":"https://www.sportvision.mk/mk/patiki/8742274-skechers-uno-gen1-leopard-surge","created_at":"2026-12-28T22:16:14.651160+00:00","expires_at":null},{"code":"KuEElN","target_url":"https://www.google.com/maps/place/Skopje/@41.9990608,21.3424893,12z/data=!3m1!4b1!4m6!3m5!1s0x135415a58c9aa2a5:0xb2ed88c260872020!8m2!3d41.9981294!4d21.4254355!16zL20vMDdiYmM?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D","created_at":"2026-12-28T22:15:14.885622+00:00","expires_at":null}]
+
+PS> kubectl delete pod -n snip-s0735 -l app.kubernetes.io/name=links-db
+pod "links-db-549fb4b66b-wltvj" deleted from snip-s0735 namespace
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=links-db
+NAME                        READY   STATUS    RESTARTS   AGE
+links-db-549fb4b66b-qkgxf   1/1     Running   0          21s
+
+PS> curl.exe -s -i "$url/api/links"
+HTTP/1.1 500 Internal Server Error
+Server: nginx/1.27.5
+Date: Mon, 28 Dec 2026 22:44:19 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 21
+Connection: keep-alive
+
+Internal Server Error
+
+PS> curl.exe -s -i -X POST -H "Content-Type: application/json" --data-binary "@evidence/new-link.json" "$url/api/links"
+HTTP/1.1 500 Internal Server Error
+Server: nginx/1.27.5
+Date: Mon, 28 Dec 2026 22:44:19 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 21
+Connection: keep-alive
+
+Internal Server Error
+
+PS> kubectl logs -n snip-s0735 deployment/links --tail=8
+Found 2 pods, using pod/links-5879f85557-mkd9g
+    rows = conn.execute("SELECT * FROM links ORDER BY created_at DESC LIMIT %s",
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/connection.py", line 251, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UndefinedTable: relation "links" does not exist
+LINE 1: SELECT * FROM links ORDER BY created_at DESC LIMIT $1
+                      ^
+INFO:     10.244.0.57:53738 - "GET /healthz HTTP/1.1" 200 OK
+
+PS> kubectl rollout restart deployment links -n snip-s0735
+deployment.apps/links restarted
+
+PS> kubectl rollout status deployment links -n snip-s0735
+Waiting for deployment "links" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "links" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "links" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "links" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "links" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "links" rollout to finish: 1 old replicas are pending termination...
+deployment "links" successfully rolled out
+
+PS> curl.exe -s -i -X POST -H "Content-Type: application/json" --data-binary "@evidence/new-link.json" "$url/api/links"
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.27.5
+Date: Mon, 28 Dec 2026 22:56:32 GMT
+Content-Type: text/html
+Content-Length: 157
+Connection: keep-alive
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.27.5</center>
+</body>
+</html>
+
+PS> curl.exe -s "$url/api/links"
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.27.5</center>
+</body>
+</html>
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=links
+NAME                     READY   STATUS    RESTARTS   AGE
+links-588cd67dbd-8n6js   1/1     Running   0          2m44s
+links-588cd67dbd-gpkpl   1/1     Running   0          2m43s
+
+PS> curl.exe -s -i -X POST -H "Content-Type: application/json" --data-binary "@evidence/new-link.json" "$url/api/links"
+HTTP/1.1 201 Created
+Server: nginx/1.27.5
+Date: Mon, 28 Dec 2026 22:59:07 GMT
+Content-Type: application/json
+Content-Length: 118
+Connection: keep-alive
+x-served-by: links/links-588cd67dbd-8n6js
+
+{"code":"vhOqij","target_url":"https://example.com","created_at":"2026-12-28T22:59:07.974475+00:00","expires_at":null}
+
+PS> curl.exe -s "$url/api/links"
+[{"code":"vhOqij","target_url":"https://example.com","created_at":"2026-12-28T22:59:07.974475+00:00","expires_at":null}]

@@ -1,0 +1,26 @@
+﻿EXPECTATION: the ReplicaSet creates a new Pod within seconds. The other 3 keep serving, so there are few or no errors.
+
+Deleting pod/redirect-76fbfd6cd5-69s2t
+
+PS> kubectl delete $pod -n snip-s0735
+pod "redirect-76fbfd6cd5-69s2t" deleted from snip-s0735 namespace
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=redirect
+NAME                        READY   STATUS    RESTARTS   AGE
+redirect-76fbfd6cd5-k8dbg   1/1     Running   0          4s
+redirect-76fbfd6cd5-rdl92   1/1     Running   0          6m23s
+redirect-76fbfd6cd5-smscq   1/1     Running   0          6m28s
+redirect-76fbfd6cd5-spqn4   1/1     Running   0          6m19s
+
+LOAD GENERATOR OUTPUT:
+10 workers for 60 s against http://127.0.0.1:53752/r/<code> (5 codes)
+
+requests: 13704  (228/s)   p50 22 ms   p95 100 ms
+status codes: {302: 13402, 502: 302}
+served by:
+  redirect/redirect-76fbfd6cd5-spqn4       3519
+  redirect/redirect-76fbfd6cd5-smscq       3483
+  redirect/redirect-76fbfd6cd5-rdl92       3371
+  redirect/redirect-76fbfd6cd5-k8dbg       1774
+  redirect/redirect-76fbfd6cd5-69s2t       1255
+  ?                                        302

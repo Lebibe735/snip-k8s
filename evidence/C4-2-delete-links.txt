@@ -1,0 +1,29 @@
+﻿EXPECTATION: new links Pods appear within seconds. No link is lost, because links are stored in links-db, not in the links Pods. The API fails for a short time.
+
+PS> curl.exe -s "$url/api/links"
+[{"code":"M0B9NV","target_url":"https://www.docker.com/products/docker-sandboxes/?_gl=1*x8e2v3*_ga*NDk0MDYwOTc5LjE3OTg0OTYzNzE.*_ga_XJWPQMJYHQ*czE3OTg0OTYzNzEkbzEkZzEkdDE3OTg0OTYzNzEkajYwJGwwJGgw#get-started","created_at":"2026-12-28T22:19:41.818243+00:00","expires_at":null},{"code":"cpk3EZ","target_url":"https://youtu.be/DQdB7wFEygo?si=HIMeRSh-PkHqGVBv","created_at":"2026-12-28T22:18:59.691383+00:00","expires_at":null},{"code":"jSxM0n","target_url":"https://www.zara.com/mk/en/wool-effect-coat-with-belt-p04344657.html?v1=551389610&v2=2865504","created_at":"2026-12-28T22:18:08.253750+00:00","expires_at":null},{"code":"iHf7ql","target_url":"https://www.sportvision.mk/mk/patiki/8742274-skechers-uno-gen1-leopard-surge","created_at":"2026-12-28T22:16:14.651160+00:00","expires_at":null},{"code":"KuEElN","target_url":"https://www.google.com/maps/place/Skopje/@41.9990608,21.3424893,12z/data=!3m1!4b1!4m6!3m5!1s0x135415a58c9aa2a5:0xb2ed88c260872020!8m2!3d41.9981294!4d21.4254355!16zL20vMDdiYmM?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D","created_at":"2026-12-28T22:15:14.885622+00:00","expires_at":null}]
+
+--- deletion 1
+
+PS> kubectl delete pod -n snip-s0735 -l app.kubernetes.io/name=links
+pod "links-5879f85557-blk7t" deleted from snip-s0735 namespace
+pod "links-5879f85557-gvwcd" deleted from snip-s0735 namespace
+GET /api/links -> 200
+Recovered after 3.9 s (from the delete command)
+
+--- deletion 2
+
+PS> kubectl delete pod -n snip-s0735 -l app.kubernetes.io/name=links
+pod "links-5879f85557-2bzl7" deleted from snip-s0735 namespace
+pod "links-5879f85557-fpzkb" deleted from snip-s0735 namespace
+GET /api/links -> 502
+GET /api/links -> 200
+Recovered after 4.6 s (from the delete command)
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=links
+NAME                     READY   STATUS    RESTARTS   AGE
+links-5879f85557-mkd9g   1/1     Running   0          4s
+links-5879f85557-sd4cv   1/1     Running   0          4s
+
+PS> curl.exe -s "$url/api/links"
+[{"code":"M0B9NV","target_url":"https://www.docker.com/products/docker-sandboxes/?_gl=1*x8e2v3*_ga*NDk0MDYwOTc5LjE3OTg0OTYzNzE.*_ga_XJWPQMJYHQ*czE3OTg0OTYzNzEkbzEkZzEkdDE3OTg0OTYzNzEkajYwJGwwJGgw#get-started","created_at":"2026-12-28T22:19:41.818243+00:00","expires_at":null},{"code":"cpk3EZ","target_url":"https://youtu.be/DQdB7wFEygo?si=HIMeRSh-PkHqGVBv","created_at":"2026-12-28T22:18:59.691383+00:00","expires_at":null},{"code":"jSxM0n","target_url":"https://www.zara.com/mk/en/wool-effect-coat-with-belt-p04344657.html?v1=551389610&v2=2865504","created_at":"2026-12-28T22:18:08.253750+00:00","expires_at":null},{"code":"iHf7ql","target_url":"https://www.sportvision.mk/mk/patiki/8742274-skechers-uno-gen1-leopard-surge","created_at":"2026-12-28T22:16:14.651160+00:00","expires_at":null},{"code":"KuEElN","target_url":"https://www.google.com/maps/place/Skopje/@41.9990608,21.3424893,12z/data=!3m1!4b1!4m6!3m5!1s0x135415a58c9aa2a5:0xb2ed88c260872020!8m2!3d41.9981294!4d21.4254355!16zL20vMDdiYmM?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D","created_at":"2026-12-28T22:15:14.885622+00:00","expires_at":null}]

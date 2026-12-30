@@ -142,3 +142,47 @@ python3 tools/loadgen.py --url http://localhost:8080 --seconds 30 --workers 20
 ## About the Dockerfiles
 
 Every service folder contains a Dockerfile that builds a working image. They were written quickly and contain several common mistakes: they are large, slow to rebuild, insecure, or behave badly when stopped. Improving them is part of Home Assignment 1.
+
+## Deploying on Kubernetes (assignment 2)
+
+Requirements: Docker, minikube, kubectl, Python 3, curl. Run everything from the repository root.
+
+1. Start minikube:
+
+        minikube start --driver=docker --memory 4096
+
+2. Build the images and load them into minikube.
+
+    Linux / macOS:
+
+        for s in gateway web links redirect analytics analytics-worker cleanup; do
+          docker build -t snip-$s:1.0.5 services/$s
+          minikube image load snip-$s:1.0.5
+        done
+
+    Windows PowerShell:
+
+        foreach ($s in "gateway","web","links","redirect","analytics","analytics-worker","cleanup") {
+          docker build -t "snip-${s}:1.0.5" "services/$s"
+          minikube image load "snip-${s}:1.0.5"
+        }
+
+3. Deploy and watch until all 16 Pods are Running (some restart once while the databases start):
+
+        kubectl apply -f k8s/
+        kubectl get pods -n snip-s0735 -w
+
+4. Open the application (keep this terminal open on Windows and macOS):
+
+        minikube service gateway -n snip-s0735 --url
+
+5. Run the cleanup task once:
+
+        kubectl apply -f k8s/manual/cleanup-pod.yaml
+        kubectl logs cleanup -n snip-s0735
+
+   To run it again, first delete the old Pod: `kubectl delete pod cleanup -n snip-s0735`
+
+6. Remove everything:
+
+        kubectl delete namespace snip-s0735

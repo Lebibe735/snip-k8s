@@ -1,0 +1,40 @@
+﻿EXPECTATION: all 4 redirect Pods answer. With 6 replicas all 6 answer and each gets a smaller share. Link statistics show Pod names, because each click event stores the host name of the Pod that served it.
+
+PS> python tools/loadgen.py --url $url --seconds 30
+10 workers for 30 s against http://127.0.0.1:53752/r/<code> (5 codes)
+
+requests: 7269  (242/s)   p50 21 ms   p95 97 ms
+status codes: {302: 7269}
+served by:
+  redirect/redirect-76fbfd6cd5-mphhm       1851
+  redirect/redirect-76fbfd6cd5-ftltw       1811
+  redirect/redirect-76fbfd6cd5-9jsv5       1807
+  redirect/redirect-76fbfd6cd5-zgwtw       1800
+
+PS> kubectl scale deployment redirect -n snip-s0735 --replicas=6
+deployment.apps/redirect scaled
+
+PS> kubectl rollout status deployment redirect -n snip-s0735
+Waiting for deployment "redirect" rollout to finish: 4 of 6 updated replicas are available...
+Waiting for deployment "redirect" rollout to finish: 5 of 6 updated replicas are available...
+deployment "redirect" successfully rolled out
+
+PS> python tools/loadgen.py --url $url --seconds 30
+10 workers for 30 s against http://127.0.0.1:53752/r/<code> (5 codes)
+
+requests: 5113  (170/s)   p50 69 ms   p95 111 ms
+status codes: {502: 497, 302: 4616}
+served by:
+  redirect/redirect-76fbfd6cd5-mphhm       881
+  redirect/redirect-76fbfd6cd5-ftltw       867
+  redirect/redirect-76fbfd6cd5-9jsv5       850
+  redirect/redirect-76fbfd6cd5-zgwtw       838
+  redirect/redirect-76fbfd6cd5-wvt95       600
+  redirect/redirect-76fbfd6cd5-gzszj       580
+  ?                                        497
+
+PS> curl.exe -s "$url/api/stats/$code"
+{"code":"M0B9NV","total":2399,"daily":[{"day":"2026-12-15","clicks":0},{"day":"2026-12-16","clicks":0},{"day":"2026-12-17","clicks":0},{"day":"2026-12-18","clicks":0},{"day":"2026-12-19","clicks":0},{"day":"2026-12-20","clicks":0},{"day":"2026-12-21","clicks":0},{"day":"2026-12-22","clicks":0},{"day":"2026-12-23","clicks":0},{"day":"2026-12-24","clicks":0},{"day":"2026-12-25","clicks":0},{"day":"2026-12-26","clicks":0},{"day":"2026-12-27","clicks":0},{"day":"2026-12-28","clicks":2399}],"referrers":[{"referrer":"(direct)","clicks":2399}],"served_by":[{"served_by":"redirect-76fbfd6cd5-ftltw","clicks":559},{"served_by":"redirect-76fbfd6cd5-9jsv5","clicks":553},{"served_by":"redirect-76fbfd6cd5-mphhm","clicks":535},{"served_by":"redirect-76fbfd6cd5-zgwtw","clicks":508},{"served_by":"redirect-76fbfd6cd5-wvt95","clicks":132},{"served_by":"redirect-76fbfd6cd5-gzszj","clicks":112}]}
+
+PS> kubectl scale deployment redirect -n snip-s0735 --replicas=4
+deployment.apps/redirect scaled
